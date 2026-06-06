@@ -1,5 +1,5 @@
 //! Δ-Codec bench. Run with:
-//!   cargo run -p shrinkray-delta-codec --example delta-codec-bench
+//!   cargo run -p delta-mip --example delta-mip-bench
 //! Optional arg: path to an RGB/RGBA image (png/jpg). When omitted, runs
 //! against three synthetic content classes (smooth / textured / noise) so the
 //! result is reproducible on any machine.
@@ -18,7 +18,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context, Result};
-use shrinkray_delta_codec::{
+use delta_mip::{
     box_downsample_2x, decode_bc_residual, decode_texture, encode_bc_residual, encode_texture,
     probe_codec_space, BcDeltaBitstream, BcResidualFormat, BilinearPredictor, CodecSpace,
     DeltaBitstream, PredictorId,
@@ -150,7 +150,7 @@ fn main() -> Result<()> {
         let bc_baseline_size = bc_restored.len();
         let bc_byte_exact = sha_of(&bc_restored)
             == sha_of(
-                &shrinkray_delta_codec::bc_residual::bc_decode_to_rgba8(
+                &delta_mip::bc_residual::bc_decode_to_rgba8(
                     bc_format,
                     s.w,
                     s.h,
@@ -174,7 +174,7 @@ fn main() -> Result<()> {
         // Decode reconstructed BC bytes back to RGBA and measure pixel error
         // vs the original (BC encoding itself is lossy — this surfaces
         // how much the BC quantization changed the original pixels).
-        let bc_rgba = shrinkray_delta_codec::bc_residual::bc_decode_to_rgba8(
+        let bc_rgba = delta_mip::bc_residual::bc_decode_to_rgba8(
             bc_format,
             s.w,
             s.h,
@@ -461,7 +461,7 @@ fn bc_bitstream_entropy(bs: &BcDeltaBitstream) -> Result<(f64, f64)> {
     let mut residual = Vec::new();
     zstd::Decoder::new(bs.bc_residual_zst.as_slice())?
         .read_to_end(&mut residual)?;
-    let h = shrinkray_delta_codec::shannon_entropy_bits_per_byte(&residual);
+    let h = delta_mip::shannon_entropy_bits_per_byte(&residual);
     let h_total = h * residual.len() as f64;
     let zstd_bits = bs.bc_residual_zst.len() as f64 * 8.0;
     let eff = if zstd_bits > 0.0 { h_total / zstd_bits } else { 0.0 };

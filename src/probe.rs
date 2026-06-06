@@ -146,7 +146,7 @@ mod tests {
 
     fn rgba_smooth(w: u32, h: u32) -> Vec<u8> {
         let mut out = Vec::with_capacity((w * h * 4) as usize);
-        for y in 0..h {
+        for _y in 0..h {
             for x in 0..w {
                 let g = ((x as u32 * 256 / w) & 0xff) as u8;
                 out.push(g);
