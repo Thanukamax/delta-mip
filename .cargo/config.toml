@@ -1,0 +1,6 @@
+# image_dds's BC encoder pulls in C++ objects. Rust's default linker on
+# x86_64-linux is now rust-lld, which (unlike GNU ld) does not implicitly
+# link the C++ runtime — so __gxx_personality_v0 goes undefined. Link it
+# explicitly. Harmless on toolchains that already pull it in.
+[target.x86_64-unknown-linux-gnu]
+rustflags = ["-C", "link-arg=-lstdc++"]
