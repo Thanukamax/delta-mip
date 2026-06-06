@@ -1,4 +1,4 @@
-# delta-codec
+# delta-mip
 
 A residual-coded image codec with one knob — `quant_step` — that selects
 between byte-exact lossless restore and a smaller lossy bitstream, with no
@@ -61,11 +61,11 @@ one or the other per texture.
 
 ```toml
 [dependencies]
-delta-codec = "0.1"
+delta-mip = "0.1"
 ```
 
 ```rust
-use delta_codec::{
+use delta_mip::{
     BilinearPredictor, box_downsample_2x, encode_texture, decode_texture,
 };
 
@@ -137,7 +137,7 @@ not the codec's.
 ## Adaptive routing
 
 ```rust
-use delta_codec::{probe_codec_space, CodecSpace};
+use delta_mip::{probe_codec_space, CodecSpace};
 
 let rec = probe_codec_space(&top_rgba, top_w, top_h);
 match rec.recommended {
@@ -157,13 +157,25 @@ from cooked game textures.
 ## Status
 
 Research preview, v0.1. The thesis — "one bitstream that satisfies both
-byte-exact restore and smaller-than-backup distribution" — is implemented
-and unit-tested, but the headline measurements against real game-asset
-corpora have not been published yet. Numbers ship at:
+byte-exact restore and smaller-than-backup distribution" — is implemented,
+unit-tested, and **measured**. The honest numbers (CC0 PBR corpus, n=56,
+4× downsample, bilinear predictor):
 
-  *(link to measurements / paper landing page once available)*
+| baseline the residual is measured against | result |
+|---|---|
+| uncompressed RGBA backup | residual is **0.34×** (66% smaller) |
+| **on-disk BC7 bytes** (the realistic one) | residual **0.86×** → net **+14.7%** of the stripped mip, byte-exact, where a raw backup nets **0%** |
+| per-class net vs BC7 | Metalness +71% · Roughness +13% · NormalGL +11% · Color +0.8% |
 
-Until then, treat this as a falsifiable experiment, not a production codec.
+Read it straight: against an *uncompressed* backup the codec looks great;
+against the *BC-compressed* bytes that actually sit on disk, the win is real
+but modest (**+14.7%**) because BC blocks don't diff cleanly. The defensible
+claim is **"the byte-exact strip that's net-positive where ExactBackup nets
+zero,"** not "huge compression." A learned codec-vs-backup router was tested
+and **dropped** — on real content the codec never loses to a backup, so that
+routing decision has no headroom. Negative results are kept on purpose.
+
+Treat this as a falsifiable experiment, not a production codec.
 The bitstream format may break between 0.1 and 0.2; magic + version bytes
 guard the boundary so old payloads error rather than silently decode wrong.
 
